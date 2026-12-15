@@ -14,14 +14,18 @@ ITEM_DIR="$CONFIG_DIR/items"
 # If you are looking for other colors, see the color picker:
 # https://felixkratz.github.io/SketchyBar/config/tricks#color-picker
 
+# With topmost=off, SketchyBar places a top bar below the visible macOS menu
+# bar automatically. y_offset adds a 1-point gap below that menu bar.
+# AeroSpace gaps.outer.top reserves 1 + 42 + 1 = 44 points beneath the menu.
 sketchybar --bar height=42        \
                  blur_radius=10   \
                  position=top     \
+                 topmost=off      \
                  sticky=on       \
                  padding_left=10  \
                  padding_right=10 \
                  margin=0         \
-                 y_offset=5       \
+                 y_offset=1       \
                  corner_radius=22 \
                  color=$BAR_COLOR
 
@@ -51,14 +55,8 @@ source $ITEM_DIR/apple_logo.sh
 source $ITEM_DIR/spaces.sh
 source $ITEM_DIR/front_app.sh
 
-# Left section unified background
-sketchybar --add bracket left_pill_bg apple_logo space.1 space.2 space.3 space.4 space.5 space.6 space.7 space.8 space.9 space_separator front_app \
-           --set left_pill_bg background.color=0xcc1e1e2e \
-                              background.corner_radius=20 \
-                              background.height=36 \
-                              background.padding_left=3 \
-                              background.padding_right=3 \
-                              background.blur_radius=20
+# The left pill background (left_pill_bg) is built by plugins/rebalance.sh,
+# because the workspace items depend on which monitors are connected.
 
 
 # -- Right Side Items --
@@ -69,11 +67,11 @@ source $ITEM_DIR/battery.sh
 source $ITEM_DIR/cpu.sh
 source $ITEM_DIR/memory.sh
 source $ITEM_DIR/clipboard.sh
-source $ITEM_DIR/twingate.sh
-source $ITEM_DIR/music.sh
+source $ITEM_DIR/caffeinate.sh
+source $ITEM_DIR/disk.sh
 
 # Right section unified background
-sketchybar --add bracket right_pill_bg music-next music music-prev calendar lock volume battery cpu memory clipboard twingate \
+sketchybar --add bracket right_pill_bg calendar lock volume battery cpu memory clipboard caffeinate disk \
            --set right_pill_bg background.color=0xcc1e1e2e \
                                background.corner_radius=20 \
                                background.height=36 \
@@ -81,6 +79,11 @@ sketchybar --add bracket right_pill_bg music-next music music-prev calendar lock
                                background.padding_right=3 \
                                background.blur_radius=20
 
+
+##### Monitors #####
+# Split workspaces across the connected monitors and build the per-monitor
+# workspace items. Needs every item above to exist first.
+"$PLUGIN_DIR/rebalance.sh" --now
 
 ##### Finalizing Setup #####
 # The below command is only needed at the end of the initial configuration to

@@ -2,6 +2,7 @@
 
 sketchybar --add item front_app left \
            --set front_app       background.drawing=on \
+                                 display=active \
                                  background.color=0xff6c7086 \
                                  background.corner_radius=15 \
                                  background.height=28 \
