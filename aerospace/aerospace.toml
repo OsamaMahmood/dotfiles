@@ -1,5 +1,10 @@
 # ── Startup ───────────────────────────────────────────────────────────────────
 
+config-version = 2
+# 12 workspaces split evenly across 1, 2 or 3 monitors (12 / 6+6 / 4+4+4).
+# The split is written by ~/.config/sketchybar/plugins/rebalance.sh
+persistent-workspaces = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b']
+
 after-startup-command = ['exec-and-forget sketchybar']
 start-at-login       = true
 
@@ -31,7 +36,8 @@ inner.horizontal = 10
 inner.vertical   = 10
 outer.left       = 10
 outer.bottom     = 10
-outer.top        = [{ monitor.'^Built-in.*$' = 10 }, 48]
+# Below the visible macOS menu bar: 1pt gap + 42pt SketchyBar + 1pt gap.
+outer.top        = 44
 outer.right      = 10
 
 # ── Floating window rules ─────────────────────────────────────────────────────
@@ -50,6 +56,18 @@ run = 'layout floating'
 
 [[on-window-detected]]
 if.app-name-regex-substring = 'appclean'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-name-regex-substring = 'zoom'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-name-regex-substring = 'passwords'
+run = 'layout floating'
+
+[[on-window-detected]]
+if.app-name-regex-substring = 'bitwarden'
 run = 'layout floating'
 
 # ── Main keybindings ──────────────────────────────────────────────────────────
@@ -79,6 +97,7 @@ alt-shift-minus = 'resize smart -50'
 alt-shift-equal = 'resize smart +50'
 
 # Workspaces
+alt-0 = 'workspace 0'
 alt-1 = 'workspace 1'
 alt-2 = 'workspace 2'
 alt-3 = 'workspace 3'
@@ -88,21 +107,31 @@ alt-6 = 'workspace 6'
 alt-7 = 'workspace 7'
 alt-8 = 'workspace 8'
 alt-9 = 'workspace 9'
+alt-a = 'workspace a'
+alt-b = 'workspace b'
 
 # Move window to workspace
 # Tip: add --focus-follows-window to also switch to that workspace
-alt-shift-1 = 'move-node-to-workspace 1'
-alt-shift-2 = 'move-node-to-workspace 2'
-alt-shift-3 = 'move-node-to-workspace 3'
-alt-shift-4 = 'move-node-to-workspace 4'
-alt-shift-5 = 'move-node-to-workspace 5'
-alt-shift-6 = 'move-node-to-workspace 6'
-alt-shift-7 = 'move-node-to-workspace 7'
-alt-shift-8 = 'move-node-to-workspace 8'
-alt-shift-9 = 'move-node-to-workspace 9'
+alt-shift-0 = ['move-node-to-workspace 0', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-1 = ['move-node-to-workspace 1', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-2 = ['move-node-to-workspace 2', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-3 = ['move-node-to-workspace 3', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-4 = ['move-node-to-workspace 4', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-5 = ['move-node-to-workspace 5', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-6 = ['move-node-to-workspace 6', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-7 = ['move-node-to-workspace 7', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-8 = ['move-node-to-workspace 8', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-9 = ['move-node-to-workspace 9', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-a = ['move-node-to-workspace a', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
+alt-shift-b = ['move-node-to-workspace b', 'exec-and-forget sketchybar --trigger aerospace_workspace_change']
 
 alt-tab       = 'workspace-back-and-forth'
-alt-shift-tab = 'move-workspace-to-monitor --wrap-around next'
+# Workspaces are pinned to monitors below; moving them between monitors is
+# deliberately unbound because force assignments prevent that command.
+
+# Focus another monitor
+alt-ctrl-h = 'focus-monitor left'
+alt-ctrl-l = 'focus-monitor right'
 
 # Modes
 alt-shift-semicolon = 'mode service'
@@ -132,14 +161,24 @@ alt-shift-l = ['join-with right', 'mode main']
 alt-g = ['exec-and-forget open -a /Applications/Ghostty.app', 'mode main']
 
 # ── Monitor assignments ───────────────────────────────────────────────────────
+# Everything between the BEGIN/END markers is rewritten by
+# ~/.config/sketchybar/plugins/rebalance.sh whenever a display is plugged in or
+# removed: built-in screen first, then external screens left to right.
+# Keep this section LAST in the file: TOML puts every key below a [table]
+# header into that table.
 
+# BEGIN generated monitor assignments
 [workspace-to-monitor-force-assignment]
-1 = '^Built-in.*$'
-2 = '^(?!Built-in).*$'
-3 = '^(?!Built-in).*$'
-4 = '^(?!Built-in).*$'
-5 = '^(?!Built-in).*$'
-6 = '^(?!Built-in).*$'
-7 = '^(?!Built-in).*$'
-8 = '^(?!Built-in).*$'
-9 = '^(?!Built-in).*$'
+0 = ['^Built-in.*$', 'main']
+1 = ['^Built-in.*$', 'main']
+2 = ['^Built-in.*$', 'main']
+3 = ['^Built-in.*$', 'main']
+4 = ['^Built-in.*$', 'main']
+5 = ['^Built-in.*$', 'main']
+6 = ['^Built-in.*$', 'main']
+7 = ['^Built-in.*$', 'main']
+8 = ['^Built-in.*$', 'main']
+9 = ['^Built-in.*$', 'main']
+a = ['^Built-in.*$', 'main']
+b = ['^Built-in.*$', 'main']
+# END generated monitor assignments

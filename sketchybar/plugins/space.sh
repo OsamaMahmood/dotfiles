@@ -22,13 +22,7 @@ if [ "$SENDER" = "mouse.entered" ]; then
   fi
 fi
 
+# Restore the normal look (focused / visible on another monitor / idle).
 if [ "$SENDER" = "mouse.exited" ]; then
-  SPACE_NUMBER=$(echo "$NAME" | awk -F'.' '{print $2}')
-  FOCUSED=$(aerospace list-workspaces --focused)
-
-  if [ "$SPACE_NUMBER" != "$FOCUSED" ]; then
-    sketchybar --set $NAME background.drawing=off \
-                           label.color=$ACCENT_COLOR \
-                           icon.color=$ACCENT_COLOR
-  fi
+  "$CONFIG_DIR/plugins/space_windows.sh"
 fi

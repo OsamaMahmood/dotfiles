@@ -5,6 +5,7 @@ This repository contains my personal configuration files for various development
 ## 📋 Table of Contents
 
 - [SketchyBar](#-sketchybar)
+- [AeroSpace](#-aerospace)
 - [Warp Terminal](#-warp-terminal)
 - [Ghostty Terminal](#-ghostty-terminal)
 - [Micro Editor](#-micro-editor)
@@ -24,27 +25,36 @@ sketchybar/
 ├── items/               # Individual status bar items
 │   ├── apple_logo.sh
 │   ├── battery.sh
+│   ├── caffeinate.sh
 │   ├── calendar.sh
+│   ├── clipboard.sh
 │   ├── cpu.sh
+│   ├── disk.sh
 │   ├── front_app.sh
+│   ├── lock.sh
 │   ├── memory.sh
-│   ├── music.sh
-│   ├── spaces.sh
+│   ├── music.sh         # not loaded by default
+│   ├── spaces.sh        # separator + hidden updater/watcher items
+│   ├── twingate.sh      # not loaded by default
 │   └── volume.sh
 └── plugins/             # Plugin scripts for dynamic content
     ├── apple_menu.sh
     ├── battery.sh
+    ├── caffeinate.sh
     ├── calendar.sh
+    ├── clipboard.sh
     ├── cpu.sh
+    ├── disk.sh
     ├── front_app.sh
     ├── icon_map_fn.sh
+    ├── lock.sh
     ├── memory.sh
     ├── music_helpers.sh
-    ├── space_windows.sh
+    ├── rebalance.sh     # splits workspaces across monitors, builds per-monitor items
+    ├── space_windows.sh # highlights + app icons per workspace
     ├── space.sh
+    ├── twingate.sh
     ├── volume.sh
-    ├── youtube-music-click-handler.sh
-    ├── youtube-music-fast-toggle.sh
     └── youtube-music.sh
 
 # Root configuration includes
@@ -56,7 +66,8 @@ install-sketchybar.sh     # Automated installer script
 - **System Monitoring**: Real-time CPU and memory usage with optimized performance calculations
 - **Battery Management**: Intelligent battery status with charging indicators using SF Symbols
 - **Media Controls**: Advanced YouTube Music integration with API connectivity and control buttons
-- **Workspace Management**: 10 configurable spaces with custom app font icons
+- **Per-monitor workspaces**: each bar shows only its own monitor's AeroSpace workspaces and the app icons in them (see [AeroSpace](#-aerospace))
+- **Status items on the laptop**: the clock shows on every bar; battery, CPU, memory, disk, clipboard, caffeinate and lock show on the built-in screen only
 - **Custom Styling**: Catppuccin Mocha color scheme with unified pill backgrounds and blur effects
 - **Responsive Design**: Dynamic show/hide functionality based on app states
 
@@ -140,31 +151,18 @@ The installer script will automatically:
 
 ### Troubleshooting
 
-#### Space Switching Not Working
+#### Workspaces missing or on the wrong screen
 
-If clicking on spaces in SketchyBar doesn't switch desktops, you need to enable keyboard shortcuts:
+The workspace items are rebuilt by `plugins/rebalance.sh`. Check its log and re-run it:
 
-1. Go to **System Settings** → **Keyboard** → **Keyboard Shortcuts**
-2. Select **Mission Control** from the sidebar
-3. Enable the space switching shortcuts (^1, ^2, ^3, etc.)
-
-![Mission Control Keyboard Shortcuts](images/mission-control-keyboard.png)
-
-**Required Settings:**
-
-- ✅ **Mission Control** - enabled
-- ✅ **Switch to Desktop 1** - ^1
-- ✅ **Switch to Desktop 2** - ^2
-- ✅ **Switch to Desktop 3** - ^3
-- ✅ **Switch to Desktop 4** - ^4
-- ✅ **Switch to Desktop 5** - ^5
-- ✅ **Switch to Desktop 6** - ^6
-- ✅ **Switch to Desktop 7** - ^7
-- ✅ **Switch to Desktop 8** - ^8
+```bash
+cat /tmp/sketchybar-$USER/rebalance.log
+~/.config/sketchybar/plugins/rebalance.sh --now
+aerospace list-workspaces --monitor all     # what AeroSpace thinks
+```
 
 #### Other Common Issues
 
-- **SketchyBar not visible**: Ensure "Displays have separate Spaces" is enabled in Desktop & Dock settings
 - **Music controls not working**: Install YouTube Music Desktop and enable API (port 26538)
 - **Icons not displaying**: Verify SketchyBar App Font is installed in ~/Library/Fonts/
 
@@ -176,6 +174,37 @@ This setup follows the [official SketchyBar documentation](https://felixkratz.gi
 - Unified pill backgrounds with blur effects
 - Catppuccin Mocha color integration
 - Error handling for external dependencies
+
+---
+
+## 🪟 AeroSpace
+
+[AeroSpace](https://github.com/nikitabobko/AeroSpace) tiling window manager, config in `aerospace/aerospace.toml`.
+
+### Multi-monitor workspaces
+
+There are 12 workspaces, `0`–`9`, `a` and `b`, split evenly across the connected screens. The built-in screen comes first, then external screens from left to right:
+
+| Screens | Built-in | External 1 | External 2 |
+|---|---|---|---|
+| Laptop only | `0`–`b` (empty ones hidden in the bar) | | |
+| Laptop + 1 external | `0`–`5` | `6`–`b` | |
+| Laptop + 2 externals | `0`–`3` | `4`–`7` | `8`–`b` |
+
+`sketchybar/plugins/rebalance.sh` runs at SketchyBar startup and whenever a display is plugged in, removed or rearranged. It rewrites only the block between `# BEGIN generated monitor assignments` and `# END generated monitor assignments` at the end of `aerospace.toml`, reloads AeroSpace, and rebuilds the bar. If AeroSpace rejects the new config, the previous file is restored. Keep that block last in the file.
+
+To change the workspace names or count, edit `WORKSPACES` in both `rebalance.sh` and `space_windows.sh`, plus the keybindings and `persistent-workspaces` in `aerospace.toml`.
+
+### Keybindings
+
+| Keys | Action |
+|---|---|
+| `alt-0` … `alt-9`, `alt-a`, `alt-b` | Switch to workspace |
+| `alt-shift-0` … `alt-shift-b` | Move window to workspace |
+| `alt-ctrl-h` / `alt-ctrl-l` | Focus monitor left / right |
+| `alt-h/j/k/l` | Focus window |
+| `alt-shift-h/j/k/l` | Move window |
+| `alt-tab` | Previous workspace |
 
 ---
 
