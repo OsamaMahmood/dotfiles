@@ -89,6 +89,31 @@ for _ in 1 2 3 4 5 6; do
   sleep 0.5
 done
 
+# ── Map AeroSpace monitors to SketchyBar displays ─────────────────────────────
+# AeroSpace reports each monitor's position in NSScreen.screens, which is NOT
+# SketchyBar's display number (they only agree by chance; with 3 screens they
+# swap). Both sides do know the macOS display ID, so go through that:
+#   NSScreen position -> CGDirectDisplayID -> SketchyBar arrangement-id
+# See https://github.com/FelixKratz/SketchyBar/discussions/624
+NSSCREEN_IDS=$(osascript -l JavaScript -e '
+  ObjC.import("AppKit");
+  var s = $.NSScreen.screens, o = [];
+  for (var i = 0; i < s.count; i++)
+    o.push((i + 1) + "=" + s.objectAtIndex(i).deviceDescription.objectForKey("NSScreenNumber").js);
+  o.join(" ")' 2>/dev/null)
+SB_IDS=$(sketchybar --query displays 2>/dev/null | tr -d ' \t\n' |
+         grep -o '"arrangement-id":[0-9]*,"DirectDisplayID":[0-9]*' |
+         sed 's/"arrangement-id":\([0-9]*\),"DirectDisplayID":\([0-9]*\)/\2=\1/' | tr '\n' ' ')
+
+# Prints the SketchyBar display for an NSScreen position. Falls back to the
+# position itself if either lookup failed.
+sb_display() {
+  local did sb
+  did=$(printf '%s\n' $NSSCREEN_IDS | awk -F= -v k="$1" '$1 == k { print $2 }')
+  sb=$(printf '%s\n' $SB_IDS | awk -F= -v k="$did" 'k != "" && $1 == k { print $2 }')
+  echo "${sb:-$1}"
+}
+
 # Ordered list: built-in first, then the rest in left-to-right order.
 ORDERED=$( { printf '%s\n' "$MONITORS" | grep    '|Built-in';
              printf '%s\n' "$MONITORS" | grep -v '|Built-in'; } | grep '|')
@@ -106,8 +131,10 @@ BLOCK="$BEGIN_MARK
 BUILTIN_SB=""
 idx=0
 pos=0
-while IFS='|' read -r mid mname sbid; do
+while IFS='|' read -r mid mname nsid; do
   [ -z "$mid" ] && continue
+  sbid=$(sb_display "$nsid")
+  MON_WS=""
   n=$BASE
   [ "$pos" -lt "$EXTRA" ] && n=$((n + 1))
   case "$mname" in
@@ -117,10 +144,12 @@ while IFS='|' read -r mid mname sbid; do
   for ((k = 0; k < n; k++)); do
     ws=${WORKSPACES[$idx]}
     eval "WS_AERO_$ws=$mid; WS_SB_$ws=$sbid"
+    MON_WS="$MON_WS $ws"
     BLOCK="$BLOCK
 $ws = [$pattern, 'main']"
     idx=$((idx + 1))
   done
+  eval "MON_WS_$mid=\"$MON_WS\""
   pos=$((pos + 1))
 done <<< "$ORDERED"
 BLOCK="$BLOCK
@@ -150,6 +179,30 @@ if [ "$CURRENT" != "$BLOCK" ]; then
       log "AeroSpace rejected the generated config; restored the previous one"
     fi
   fi
+fi
+
+# ── Make every monitor show one of its own workspaces ─────────────────────────
+# A newly connected screen can be left on a leftover workspace (like "11")
+# that is not part of the split. Switch such screens to their first workspace,
+# then put focus back where it was.
+FOCUSED_BEFORE=$(aerospace list-workspaces --focused 2>/dev/null)
+SWITCHED=0
+while IFS='|' read -r mid _ _; do
+  [ -z "$mid" ] && continue
+  eval "own=\"\$MON_WS_$mid\""
+  [ -z "$own" ] && continue
+  visible=$(aerospace list-workspaces --monitor "$mid" --visible 2>/dev/null)
+  first=${own# }; first=${first%% *}
+  case " $own " in
+    *" ${visible:-none} "*) ;;
+    *) aerospace workspace "$first" && SWITCHED=1
+       log "monitor $mid showed '$visible'; switched it to $first" ;;
+  esac
+done <<< "$ORDERED"
+if [ "$SWITCHED" = 1 ] && [ -n "$FOCUSED_BEFORE" ]; then
+  case " ${WORKSPACES[*]} " in
+    *" $FOCUSED_BEFORE "*) aerospace workspace "$FOCUSED_BEFORE" ;;
+  esac
 fi
 
 # ── Rebuild SketchyBar workspace items ────────────────────────────────────────
