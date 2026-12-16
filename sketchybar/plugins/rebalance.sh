@@ -10,7 +10,7 @@
 #
 # Runs:
 #   rebalance.sh --now     at SketchyBar startup (end of sketchybarrc)
-#   rebalance.sh           on display_change / system_woke (debounced)
+#   rebalance.sh           on display_change / system_woke (debounced 0.5 s)
 #
 # Rewrites only the block between the BEGIN/END markers in aerospace.toml,
 # and only when the split changed. A config AeroSpace rejects is rolled back.
@@ -46,7 +46,7 @@ if [ "$1" != "--now" ]; then
   [ "$(display_fingerprint)" = "$(cat "$FINGERPRINT_FILE" 2>/dev/null)" ] && exit 0
   token="$$.$RANDOM"
   echo "$token" > "$STATE_DIR/rebalance.token"
-  sleep 1.5
+  sleep 0.5
   [ "$(cat "$STATE_DIR/rebalance.token" 2>/dev/null)" = "$token" ] || exit 0
 fi
 
@@ -205,7 +205,27 @@ if [ "$SWITCHED" = 1 ] && [ -n "$FOCUSED_BEFORE" ]; then
   esac
 fi
 
-# ── Rebuild SketchyBar workspace items ────────────────────────────────────────
+# ── Put SketchyBar workspace items on the right bars ──────────────────────────
+# Usually the items already exist (only the screens moved, e.g. while displays
+# come back after sleep): just point each one at its bar, no delete/re-add, so
+# the bar does not blink. A full rebuild happens only at startup.
+if sketchybar --query space.${WORKSPACES[0]} >/dev/null 2>&1 &&
+   sketchybar --query left_pill_bg >/dev/null 2>&1; then
+  ARGS=()
+  for ws in "${WORKSPACES[@]}"; do
+    eval "sb=\$WS_SB_$ws"
+    [ -z "$sb" ] && continue
+    ARGS+=(--set space.$ws display="$sb")
+  done
+  for item in "${RIGHT_BUILTIN_ONLY[@]}"; do
+    ARGS+=(--set "$item" display="${BUILTIN_SB:-all}")
+  done
+  sketchybar "${ARGS[@]}"
+  "$PLUGIN_DIR/space_windows.sh"
+  display_fingerprint > "$FINGERPRINT_FILE"
+  exit 0
+fi
+
 sketchybar --remove '/space\..*/' --remove left_pill_bg >/dev/null 2>&1
 
 ARGS=()
