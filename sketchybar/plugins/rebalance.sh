@@ -12,6 +12,10 @@
 #   rebalance.sh --now     at SketchyBar startup (end of sketchybarrc)
 #   rebalance.sh           on display_change / system_woke (debounced 0.5 s)
 #
+# When the same screens only change size (resolution or scaling changed in
+# System Settings > Displays), it restarts AeroSpace, which otherwise keeps
+# tiling for the old size, and puts every window back on its workspace.
+#
 # Rewrites only the block between the BEGIN/END markers in aerospace.toml,
 # and only when the split changed. A config AeroSpace rejects is rolled back.
 # Works with macOS /bin/bash 3.2 (no associative arrays).
@@ -78,6 +82,45 @@ for _ in $(seq 1 40); do
 done
 [ -d "$LOCK" ] || mkdir "$LOCK" 2>/dev/null
 trap 'rmdir "$LOCK" 2>/dev/null' EXIT
+
+# ── Screen size changed: restart AeroSpace ────────────────────────────────────
+# AeroSpace does not notice when a screen only changes resolution or scaling:
+# it keeps tiling for the old size, so windows stay too small and slide under
+# the bar. Reloading its config does not help; only a restart does. Plugging
+# screens in or out is handled by AeroSpace itself, so this only acts when the
+# same screens are connected but one of them changed size.
+
+# Prints "<display UUID> <width>x<height>" per screen, sorted.
+screen_sizes() {
+  tr -d ' \t\n' | grep -o '"UUID":"[^"]*","frame":{[^}]*}' |
+    sed 's/"UUID":"\([^"]*\)".*"w":\([0-9.]*\),"h":\([0-9.]*\).*/\1 \2x\3/' | sort
+}
+
+restart_aerospace() {
+  local map focus
+  map=$(aerospace list-windows --all --format '%{window-id} %{workspace}' 2>/dev/null)
+  focus=$(aerospace list-workspaces --focused 2>/dev/null)
+  killall AeroSpace 2>/dev/null
+  for _ in $(seq 1 20); do pgrep -x AeroSpace >/dev/null || break; sleep 0.25; done
+  open -a AeroSpace
+  for _ in $(seq 1 40); do aerospace list-monitors >/dev/null 2>&1 && break; sleep 0.5; done
+  sleep 1   # give AeroSpace a moment to pick up the open windows
+  # A restarted AeroSpace forgets which workspace each window was on.
+  while read -r id ws; do
+    [ -n "$id" ] && aerospace move-node-to-workspace --window-id "$id" "$ws" 2>/dev/null
+  done <<< "$map"
+  [ -n "$focus" ] && aerospace workspace "$focus" 2>/dev/null
+}
+
+if [ "$1" != "--now" ] && [ -s "$FINGERPRINT_FILE" ]; then
+  OLD_SIZES=$(screen_sizes < "$FINGERPRINT_FILE")
+  NEW_SIZES=$(display_fingerprint | screen_sizes)
+  if [ -n "$OLD_SIZES" ] && [ -n "$NEW_SIZES" ] && [ "$OLD_SIZES" != "$NEW_SIZES" ] &&
+     [ "$(printf '%s\n' "$OLD_SIZES" | cut -d' ' -f1)" = "$(printf '%s\n' "$NEW_SIZES" | cut -d' ' -f1)" ]; then
+    log "screen size changed ($(echo $OLD_SIZES | tr '\n' ' ')-> $(echo $NEW_SIZES)); restarting AeroSpace"
+    restart_aerospace
+  fi
+fi
 
 # ── Read monitors (AeroSpace ids are sorted left to right) ────────────────────
 # AeroSpace can lag behind macOS for a moment, so wait until both agree.
