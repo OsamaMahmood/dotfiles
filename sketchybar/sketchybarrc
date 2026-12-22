@@ -7,6 +7,12 @@ source "$CONFIG_DIR/colors.sh" # Loads all defined colors
 PLUGIN_DIR="$CONFIG_DIR/plugins"
 ITEM_DIR="$CONFIG_DIR/items"
 
+# Load the app icon font directly. Normally macOS registers fonts in
+# ~/Library/Fonts, but when its font service (fontd) restarts it can lose them
+# and the bar then shows ":slack:" text instead of icons.
+APP_FONT="$HOME/Library/Fonts/sketchybar-app-font.ttf"
+[ -f "$APP_FONT" ] && sketchybar --load-font "$APP_FONT"
+
 ##### Bar Appearance #####
 # Configuring the general appearance of the bar, these are only some of the
 # options available. For all options see:
