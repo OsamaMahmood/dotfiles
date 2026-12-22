@@ -7,6 +7,8 @@
 
 source "$CONFIG_DIR/colors.sh"
 source "$CONFIG_DIR/plugins/icon_map_fn.sh" > /dev/null 2>&1
+# sketchybar-app-font v3 calls the function __icon_map; older maps call it icon_map.
+type icon_map > /dev/null 2>&1 || icon_map() { __icon_map "$@"; }
 
 WORKSPACES=(0 1 2 3 4 5 6 7 8 9 a b)
 
