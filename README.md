@@ -1,28 +1,84 @@
-# Configuration Files
+# dotfiles
 
-This repository contains my personal configuration files for various development tools and applications on macOS.
+My macOS configs for AeroSpace, SketchyBar, micro and git, with an installer that sets them up.
 
-## 📋 Table of Contents
+## 📋 Contents
 
+- [Installation](#-installation)
 - [SketchyBar](#-sketchybar)
 - [AeroSpace](#-aerospace)
-- [Warp Terminal](#-warp-terminal)
-- [Ghostty Terminal](#-ghostty-terminal)
 - [Micro Editor](#-micro-editor)
+- [Git](#-git)
+
+---
+
+## 🔧 Installation
+
+Requires macOS and [Homebrew](https://brew.sh).
+
+```bash
+git clone https://github.com/OsamaMahmood/dotfiles.git
+cd dotfiles
+./install.sh
+```
+
+`install.sh` installs each tool below, or upgrades it to the latest version when it is already installed, copies the configs of the tools that end up installed into `~/.config`, and starts AeroSpace and SketchyBar.
+
+| Group | Packages |
+|---|---|
+| Formulae | `jq` `curl` `btop` `micro` `gh` |
+| Casks | `aerospace` `raycast` `ngrok` `google-cloud-sdk` |
+| Fonts | `font-hack-nerd-font` `font-sf-pro` `sf-symbols` |
+| Other | `sketchybar` (via `install-sketchybar.sh`) |
+
+### Options
+
+```bash
+./install.sh --skip ngrok,google-cloud-sdk   # don't install these
+./install.sh --skip casks                    # skip a whole group: formulae, casks, fonts
+./install.sh --skip sketchybar               # no SketchyBar
+./install.sh --dry-run                       # show what would happen, change nothing
+./install.sh --yes                           # don't ask for confirmation
+./install.sh --list                          # names --skip accepts
+```
+
+`--skip` takes a comma-separated list and can be repeated. An unknown name stops the installer, so a typo can't install something by accident.
+
+### What gets copied
+
+A config is copied only when its tool is installed and not skipped:
+
+| Config | Copied when |
+|---|---|
+| `aerospace/` | AeroSpace is installed |
+| `sketchybar/` | SketchyBar is installed (by `install-sketchybar.sh`) |
+| `micro/bindings.json` | micro is installed |
+| `git/ignore` | git is available |
+
+An existing file that differs is backed up next to it as `<name>.backup.<date>` first. For `aerospace.toml`, the machine's own generated monitor block is kept (see [AeroSpace](#-aerospace)). An existing `~/.config/sketchybar` that differs is backed up as a whole folder; without `--yes` the installer asks first.
+
+`install-sketchybar.sh` can also be run on its own (`--yes`, `--dry-run`). It installs or upgrades SketchyBar, and installs the font and icon map from the latest [sketchybar-app-font](https://github.com/kvndrsslr/sketchybar-app-font) release (both from the same release, so every icon has a glyph).
+
+After installing:
+
+- Grant Accessibility permissions to AeroSpace and Raycast.
+- Hide the macOS menu bar: System Settings → Control Center → Automatically hide and show the menu bar → Always.
+- Keep "Displays have separate Spaces" on (the default) in System Settings → Desktop & Dock.
+- `gh auth login`, `gcloud init`, `ngrok config add-authtoken <TOKEN>` as needed.
 
 ---
 
 ## 🎨 SketchyBar
 
-SketchyBar is a highly customizable macOS status bar replacement that provides system information and custom widgets. This configuration features a unified pill design with blur effects and comprehensive system monitoring.
+A status bar with a unified pill design, per-monitor AeroSpace workspaces and system stats.
 
 ### Configuration Structure
 
 ```
 sketchybar/
-├── sketchybarrc          # Main configuration file
-├── colors.sh            # Color scheme definitions (Catppuccin Mocha)
-├── items/               # Individual status bar items
+├── sketchybarrc          # main config
+├── colors.sh             # colors (Catppuccin Mocha)
+├── items/                # bar items
 │   ├── apple_logo.sh
 │   ├── battery.sh
 │   ├── caffeinate.sh
@@ -33,11 +89,9 @@ sketchybar/
 │   ├── front_app.sh
 │   ├── lock.sh
 │   ├── memory.sh
-│   ├── music.sh         # not loaded by default
-│   ├── spaces.sh        # separator + hidden updater/watcher items
-│   ├── twingate.sh      # not loaded by default
+│   ├── spaces.sh         # separator + hidden updater/watcher items
 │   └── volume.sh
-└── plugins/             # Plugin scripts for dynamic content
+└── plugins/              # scripts behind the items
     ├── apple_menu.sh
     ├── battery.sh
     ├── caffeinate.sh
@@ -46,114 +100,27 @@ sketchybar/
     ├── cpu.sh
     ├── disk.sh
     ├── front_app.sh
-    ├── icon_map_fn.sh
+    ├── icon_map_fn.sh    # from sketchybar-app-font (the installer fetches the latest)
     ├── lock.sh
     ├── memory.sh
-    ├── music_helpers.sh
-    ├── rebalance.sh     # splits workspaces across monitors, builds per-monitor items
-    ├── space_windows.sh # highlights + app icons per workspace
+    ├── rebalance.sh      # splits workspaces across monitors, builds per-monitor items
+    ├── space_windows.sh  # highlights + app icons per workspace
     ├── space.sh
-    ├── twingate.sh
-    ├── volume.sh
-    └── youtube-music.sh
-
-# Root configuration includes
-install-sketchybar.sh     # Automated installer script
+    └── volume.sh
 ```
 
 ### Features
 
-- **System Monitoring**: Real-time CPU and memory usage with optimized performance calculations
-- **Battery Management**: Intelligent battery status with charging indicators using SF Symbols
-- **Media Controls**: Advanced YouTube Music integration with API connectivity and control buttons
 - **Per-monitor workspaces**: each bar shows only its own monitor's AeroSpace workspaces and the app icons in them (see [AeroSpace](#-aerospace))
 - **Status items on the laptop**: the clock shows on every bar; battery, CPU, memory, disk, clipboard, caffeinate and lock show on the built-in screen only
-- **Custom Styling**: Catppuccin Mocha color scheme with unified pill backgrounds and blur effects
-- **Responsive Design**: Dynamic show/hide functionality based on app states
-
-### Dependencies
-
-#### Required Tools
-
-```bash
-# Core dependencies
-- brew
-
-YouTube Music Desktop App (for music integration)
-Install from: https://github.com/ytmdesktop/ytmdesktop
-```
-
-#### Required Fonts
-
-- **SF Pro**: System font (included with macOS)
-- **SketchyBar App Font**: Custom font for space icons
-  ```bash
-  # Install the font from SketchyBar's font collection
-  curl -L https://github.com/kvndrsslr/sketchybar-app-font/releases/download/v2.0.45/sketchybar-app-font.ttf -o ~/Library/Fonts/sketchybar-app-font.ttf
-  ```
-
-#### System Requirements
-
-- **macOS System Tools**: `sysctl`, `ps`, `vm_stat`, `pmset` (built-in)
-- **YouTube Music Desktop with API**: Must be running on port 26538 for music controls
-- **SF Symbols**: Used for battery, volume, and UI icons (built-in)
-
-### Quick Setup (Automated)
-
-**🚀 One-Command Installation:**
-
-```bash
-cd ~/.config && ./install-sketchybar.sh
-```
-
-The installer script will automatically:
-
-- Install all dependencies and fonts
-- Set up proper permissions
-- Start SketchyBar service
-- Check for YouTube Music integration
-- Provide troubleshooting guidance
-
-### Manual Setup
-
-1. **Install SketchyBar and dependencies**:
-
-   ```bash
-   brew tap homebrew/cask-fonts
-   brew tap FelixKratz/formulae
-   brew install sketchybar jq curl
-   brew install --cask font-hack-nerd-font
-   brew install font-sf-pro
-   brew install --cask sf-symbols
-   ```
-
-2. **Install the custom font**:
-
-   ```bash
-   curl -L https://github.com/kvndrsslr/sketchybar-app-font/releases/download/v2.0.45/sketchybar-app-font.ttf -o ~/Library/Fonts/sketchybar-app-font.ttf
-   ```
-
-3. **Install YouTube Music Desktop** (optional, for music controls):
-
-   - Download from [ytmdesktop releases](https://github.com/ytmdesktop/ytmdesktop)
-   - Enable API in settings and change API config to no auth(port 26538)
-
-4. **Link the configuration**:
-
-   ```bash
-   ln -sf ~/.config/sketchybar ~/.config/sketchybar
-   ```
-
-5. **Start SketchyBar**:
-   ```bash
-   brew services start sketchybar
-   ```
+- **System monitoring**: CPU and memory usage, battery with charging state
+- **Styling**: Catppuccin Mocha colors, unified pill backgrounds with blur
 
 ### Troubleshooting
 
 #### Workspaces missing or on the wrong screen
 
-The workspace items are rebuilt by `plugins/rebalance.sh`. Check its log and re-run it:
+The workspace items are managed by `plugins/rebalance.sh`. Check its log and re-run it:
 
 ```bash
 cat /tmp/sketchybar-$USER/rebalance.log
@@ -161,19 +128,10 @@ cat /tmp/sketchybar-$USER/rebalance.log
 aerospace list-workspaces --monitor all     # what AeroSpace thinks
 ```
 
-#### Other Common Issues
+#### Other issues
 
-- **Music controls not working**: Install YouTube Music Desktop and enable API (port 26538)
-- **Icons not displaying**: Verify SketchyBar App Font is installed in ~/Library/Fonts/
-
-### Configuration Reference
-
-This setup follows the [official SketchyBar documentation](https://felixkratz.github.io/SketchyBar/config/bar) with custom optimizations for:
-
-- Reduced API timeouts for better performance
-- Unified pill backgrounds with blur effects
-- Catppuccin Mocha color integration
-- Error handling for external dependencies
+- **App icons missing**: check that `~/Library/Fonts/sketchybar-app-font.ttf` exists, or re-run `./install-sketchybar.sh`
+- **Bar not running**: `brew services restart sketchybar`, or run `sketchybar` in a terminal to see errors
 
 ---
 
@@ -208,133 +166,12 @@ To change the workspace names or count, edit `WORKSPACES` in both `rebalance.sh`
 
 ---
 
-## 🚀 Warp Terminal
+## 📝 Micro Editor
 
-Warp is a modern, Rust-based terminal with AI integration and collaborative features.
-
-### Configuration Structure
-
-```
-warp/
-└── themes/
-    ├── catppuccin_frappe.yml
-    ├── catppuccin_latte.yml
-    ├── catppuccin_macchiato.yml
-    └── catppuccin_mocha.yml
-```
-
-### Features
-
-- **Custom Themes**: Full Catppuccin color scheme collection
-- **Modern Interface**: Block-based command editing and AI assistance
-- **Performance**: Fast, GPU-accelerated rendering
-
-### Theme Variants
-
-- **Mocha**: Dark theme with warm tones
-- **Macchiato**: Medium dark theme
-- **Frappe**: Medium theme
-- **Latte**: Light theme
+`micro/bindings.json` maps `Alt-/` and `Ctrl-_` to toggle comments.
 
 ---
 
-## 👻 Ghostty Terminal
+## 🌱 Git
 
-Ghostty is a fast, feature-rich terminal emulator written in Zig.
-
-### Configuration Structure
-
-```
-ghostty/
-├── config                    # Main configuration file
-└── themes/
-    └── catppuccin-mocha.conf # Custom theme configuration
-```
-
-### Features
-
-- **High Performance**: Written in Zig for maximum speed
-- **Customizable**: Extensive configuration options
-- **Theme Support**: Catppuccin Mocha theme integration
-
-### Setup
-
-1. Install Ghostty from the official website
-2. The configuration will be automatically detected in `~/.config/ghostty/`
-
----
-
-## ✏️ Micro Editor
-
-Micro is a modern and intuitive terminal-based text editor.
-
-### Configuration Structure
-
-```
-micro/
-├── backups/        # Automatic backup files
-├── bindings.json   # Custom key bindings
-└── buffers/
-    └── history     # Command and search history
-```
-
-### Features
-
-- **Modern Interface**: Mouse support and syntax highlighting
-- **Customizable**: Custom key bindings and plugins
-- **Backup System**: Automatic file backups for safety
-
-### Key Features
-
-- Syntax highlighting for 100+ languages
-- Mouse support
-- Plugin system
-- Multiple cursors
-- Auto-backup functionality
-
----
-
-## 🔧 Installation & Setup
-
-1. **Clone the repository**:
-
-   ```bash
-   git clone <repository-url> ~/.config
-   ```
-
-2. **Install dependencies**:
-
-   ```bash
-   # Core tools
-   brew install sketchybar jq curl micro
-
-   # Terminal emulators
-   brew install --cask warp
-   # Install Ghostty from official website
-
-   # Fonts
-   brew tap homebrew/cask-fonts
-   brew install --cask font-hack-nerd-font font-sf-pro sf-symbols
-   ```
-
-3. **Link configurations**:
-   Most configurations are automatically detected when placed in `~/.config/`.
-
-4. **Restart services**:
-   ```bash
-   brew services restart sketchybar
-   ```
-
-## 📝 Notes
-
-- Themes follow the Catppuccin color scheme for consistency across all tools
-- All configurations are optimized for macOS development workflow
-- Only actively maintained and tracked configurations are documented here
-
-## 🤝 Contributing
-
-Feel free to suggest improvements or report issues with any of these configurations.
-
----
-
-_Last updated: October 4, 2025_
+`git/ignore` is the global gitignore (git reads `~/.config/git/ignore` by default). It ignores `.claude/settings.local.json` in every repo.
